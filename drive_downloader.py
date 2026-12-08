@@ -22,25 +22,28 @@ def get_drive_service():
         return None
     return build('drive', 'v3', credentials=creds)
 
-def download_video_from_drive(file_name, output_path):
+def download_video_from_drive(file_name, output_path, folder_id=None):
     """
-    Finds a video by filename in Google Drive and downloads it to output_path.
+    Finds a video by filename in Google Drive (optionally scoped to folder_id)
+    and downloads it to output_path.
     """
     service = get_drive_service()
     if not service:
         return False
-        
-    print(f"Searching Google Drive for: '{file_name}'...")
+
+    print(f"Searching Google Drive for: '{file_name}' (folder_id={folder_id})...")
     clean_name = os.path.basename(file_name).strip()
-    
-    # Exact match query
-    query = f"name = '{clean_name}' and trashed = false"
+    escaped_name = clean_name.replace("'", "\\'")
+    parent_filter = f"'{folder_id}' in parents and " if folder_id else ""
+
+    # Exact match query (accounts for optional leading space on uploaded filenames)
+    query = f"{parent_filter}(name = '{escaped_name}' or name = ' {escaped_name}') and trashed = false"
     results = service.files().list(q=query, fields="files(id, name, size)").execute()
     files = results.get('files', [])
-    
+
     # Fallback to contains query if exact match not found
     if not files:
-        query = f"name contains '{clean_name}' and trashed = false"
+        query = f"{parent_filter}name contains '{escaped_name}' and trashed = false"
         results = service.files().list(q=query, fields="files(id, name, size)").execute()
         files = results.get('files', [])
         

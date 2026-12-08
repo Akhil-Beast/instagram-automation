@@ -135,6 +135,36 @@ class PublishServiceTests(unittest.TestCase):
         finally:
             publish_service._publish_lock.release()
 
+    def test_paused_records_are_skipped(self):
+        now = datetime.datetime(2026, 12, 8, 23, 5, tzinfo=publish_service.IST_TZ)
+        records = [
+            {
+                "Video No.": "166",
+                "Status": "Paused",
+                "Scheduled Date": "2026-12-08",
+                "Scheduled Time": "11:00 PM",
+            },
+            {
+                "Video No.": "198",
+                "Status": "Scheduled",
+                "Scheduled Date": "2026-12-08",
+                "Scheduled Time": "11:00 PM",
+            },
+        ]
+        rec, mode = publish_service.select_target_record(records, now)
+        self.assertEqual((rec["Video No."], mode), ("198", "slot"))
+
+    def test_resolve_video_path_with_leading_space(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            spaced_path = os.path.join(tmpdir, " (1).mp4")
+            with open(spaced_path, "wb") as f:
+                f.write(b"girls_reel")
+            found_path, is_temp = publish_service.resolve_video_path(
+                "(1).mp4", video_folder=tmpdir, allow_drive=False
+            )
+            self.assertEqual(found_path, spaced_path)
+            self.assertFalse(is_temp)
+
 
 if __name__ == "__main__":
     unittest.main()

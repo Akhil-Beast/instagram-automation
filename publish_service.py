@@ -12,7 +12,9 @@ from publisher import Publisher
 from tracker import Tracker
 from video_composer import prepare_composite_reel
 
-VIDEO_FOLDER = "GYM Boys Motivation Reels"
+VIDEO_FOLDER = "GYM Girls Motivation Reels"
+BOYS_VIDEO_FOLDER = "GYM Boys Motivation Reels"
+GIRLS_DRIVE_FOLDER_ID = os.getenv("GIRLS_DRIVE_FOLDER_ID", "13ClBvUzc1Lc0UTrwsXCLp9Baig4eOq4e")
 IST_TZ = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 _publish_lock = threading.Lock()
 
@@ -34,7 +36,7 @@ def active_slot(now):
 
 def _is_pending(record):
     status = str(record.get("Status", "")).strip().lower()
-    return status not in ("posted", "published")
+    return status == "scheduled"
 
 
 def select_target_record(records, now, force=False, target_video_no=None, include_overdue=True):
@@ -79,20 +81,25 @@ def select_target_record(records, now, force=False, target_video_no=None, includ
     return None, None
 
 
-def resolve_video_path(file_name, video_folder=VIDEO_FOLDER, allow_drive=True):
+def resolve_video_path(file_name, video_folder=VIDEO_FOLDER, allow_drive=True, folder_id=None):
     """Locate a reel on local disk or download it from Google Drive. Returns (path, is_temp)."""
-    local_path = os.path.join(video_folder, file_name)
-    if os.path.exists(local_path):
-        return local_path, False
+    clean_name = os.path.basename(file_name).strip()
+    for candidate in (
+        os.path.join(video_folder, file_name),
+        os.path.join(video_folder, clean_name),
+        os.path.join(video_folder, f" {clean_name}"),
+    ):
+        if os.path.exists(candidate):
+            return candidate, False
 
     if not allow_drive:
-        matches = glob.glob(os.path.join(video_folder, f"*{file_name}*"))
+        matches = glob.glob(os.path.join(video_folder, f"*{clean_name}*"))
         return (matches[0], False) if matches else (None, False)
 
     cloud_temp_dir = os.path.join("/tmp" if os.name != "nt" else ".", "temp_videos")
     os.makedirs(cloud_temp_dir, exist_ok=True)
-    temp_path = os.path.join(cloud_temp_dir, file_name)
-    downloaded = download_video_from_drive(file_name, temp_path)
+    temp_path = os.path.join(cloud_temp_dir, clean_name)
+    downloaded = download_video_from_drive(clean_name, temp_path, folder_id=folder_id)
     return (temp_path, True) if downloaded else (None, False)
 
 
@@ -264,7 +271,17 @@ def _run_publish_cycle_locked(
     file_name = str(target_record.get("File Name", "")).strip()
     topic = str(target_record.get("Topic", ""))
 
-    local_path, temp_downloaded = resolve_video_path(file_name, allow_drive=allow_drive)
+    folder_name = str(target_record.get("Folder", "")).strip()
+    if not folder_name:
+        try:
+            folder_name = VIDEO_FOLDER if int(video_no) >= 198 else BOYS_VIDEO_FOLDER
+        except Exception:
+            folder_name = VIDEO_FOLDER
+    drive_folder_id = GIRLS_DRIVE_FOLDER_ID if "girl" in folder_name.lower() else None
+
+    local_path, temp_downloaded = resolve_video_path(
+        file_name, video_folder=folder_name, allow_drive=allow_drive, folder_id=drive_folder_id
+    )
     if not local_path:
         tracker.update_row_fields(video_no, {"Status": "Failed (Video Not Found)", "Error": "Video not found"})
         return {"success": False, "message": f"Video '{file_name}' not found locally or on Google Drive."}

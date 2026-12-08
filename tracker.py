@@ -28,7 +28,8 @@ TRACKER_COLUMNS = [
     'Affiliate URL',
     'Instagram Reel ID',
     'Instagram URL',
-    'Error'
+    'Error',
+    'Folder'
 ]
 
 class Tracker:

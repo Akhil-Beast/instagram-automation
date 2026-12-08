@@ -16,7 +16,7 @@ load_dotenv()
 if sys.stdout and hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
-VIDEO_FOLDER = "GYM Boys Motivation Reels"
+VIDEO_FOLDER = "GYM Girls Motivation Reels"
 
 def natural_sort_key(s):
     """Sort strings containing numbers in human order (e.g. 1, 2, 10 instead of 1, 10, 2)"""
