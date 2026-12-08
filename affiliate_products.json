@@ -50,7 +50,13 @@
     "affiliate_url": "https://www.amazon.in/dp/B079SZJJDR?tag=akhilfinds01-21",
     "priority": true,
     "priority_bonus": 5.0,
-    "featured_reels": []
+    "featured_reels": [
+      {
+        "reel_no": 165,
+        "title": "Tire Flips Explosive Power",
+        "url": "https://www.instagram.com/reel/DgrnvI9svRF/"
+      }
+    ]
   },
   {
     "id": "organic_moringa_powder",
